@@ -1,0 +1,13 @@
+openapi: "3.0.0"
+info:
+  version: "1.0.0"
+  title: "Dummy API for TP"
+# C'EST ICI QU'ON DÉFINIT LA CIBLE (Le Load Balancer)
+servers:
+  - url: http://vnf-lb:80
+paths:
+  /:
+    get:
+      responses:
+        '200':
+          description: "OK"

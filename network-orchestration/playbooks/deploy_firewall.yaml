@@ -1,0 +1,36 @@
+- name: Déploiement du VNF Firewall
+  hosts: localhost
+  gather_facts: no
+  tasks:
+    - name: Créer le réseau Docker
+      community.docker.docker_network:
+        name: net-chain
+        state: present
+
+    - name: Lancer le conteneur Firewall (Config Routing Fix)
+      community.docker.docker_container:
+        name: vnf-firewall
+        image: wallarm/api-firewall
+        state: started
+        restart_policy: always
+        platform: linux/amd64
+        # On garde le mappage qui fonctionne (8080 externe -> 8282 interne)
+        published_ports:
+          - "8080:8282"
+        networks:
+          - name: net-chain
+        volumes:
+          - "/home/ryzer/network-orchestration/firewall-config/dummy_api.yaml:/etc/wallarm/dummy_api.yaml:ro"
+        env:
+          # 1. ÉCOUTE : On force l'écoute sur toutes les interfaces
+          APIFW_SERVER_HOST: "0.0.0.0"
+          
+          # 2. DESTINATION : C'est la variable MAGIQUE qui manquait !
+          # Elle dit explicitement : "Envoie le trafic au Load Balancer"
+          APIFW_SERVER_URL: "http://vnf-lb:80"
+          
+          # Config standard
+          APIFW_LOG_LEVEL: "DEBUG"
+          APIFW_REQUEST_VALIDATION: "DISABLE"
+          APIFW_RESPONSE_VALIDATION: "DISABLE"
+          APIFW_API_SPECS: "/etc/wallarm/dummy_api.yaml"

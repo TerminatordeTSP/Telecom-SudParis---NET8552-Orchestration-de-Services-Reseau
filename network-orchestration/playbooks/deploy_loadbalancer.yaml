@@ -1,0 +1,16 @@
+- name: Déploiement du VNF Load Balancer
+  hosts: localhost
+  gather_facts: no
+  tasks:
+    - name: Lancer le conteneur Load Balancer
+      community.docker.docker_container:
+        name: vnf-lb
+        image: haproxytech/haproxy-alpine
+        state: started
+        published_ports:
+          - "9090:80"
+        networks:
+          - name: net-chain
+        volumes:
+          # FIX: Chemin ABSOLU pour éviter toute erreur de montage
+          - "/home/ryzer/network-orchestration/lb-config/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"

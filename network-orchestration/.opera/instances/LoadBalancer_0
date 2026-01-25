@@ -1,0 +1,18 @@
+{
+  "tosca_name": {
+    "is_set": true,
+    "data": "LoadBalancer"
+  },
+  "tosca_id": {
+    "is_set": true,
+    "data": "LoadBalancer_0"
+  },
+  "state": {
+    "is_set": true,
+    "data": "started"
+  },
+  "image": {
+    "is_set": true,
+    "data": "haproxytech/haproxy-alpine"
+  }
+}

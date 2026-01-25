@@ -1,0 +1,13 @@
+- name: Déploiement du VNF Web Server
+  hosts: localhost
+  gather_facts: no
+  tasks:
+    - name: Lancer le conteneur Web Server
+      community.docker.docker_container:
+        name: vnf-web
+        image: nginx
+        state: started
+        published_ports:
+          - "8081:80"
+        networks:
+          - name: net-chain
