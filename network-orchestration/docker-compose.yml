@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  # 1. Firewall (Wallarm)
+  firewall:
+    image: wallarm/api-firewall
+    container_name: vnf-firewall
+    ports:
+      - "8080:8282"
+    networks:
+      - net-chain
+    volumes:
+      # Montage du fichier de définition API requis par Wallarm
+      - ./firewall-config/dummy_api.yaml:/etc/wallarm/dummy_api.yaml:ro
+    environment:
+      # Configuration pour faire fonctionner le proxy (basé sur ton playbook Ansible)
+      APIFW_SERVER_HOST: "0.0.0.0"
+      APIFW_SERVER_URL: "http://vnf-lb:80"  # Redirection vers le Load Balancer
+      APIFW_API_SPECS: "/etc/wallarm/dummy_api.yaml"
+      APIFW_LOG_LEVEL: "DEBUG"
+      APIFW_REQUEST_VALIDATION: "DISABLE"
+      APIFW_RESPONSE_VALIDATION: "DISABLE"
+
+  # 2. Load Balancer (HAProxy)
+  loadbalancer:
+    image: haproxytech/haproxy-alpine
+    container_name: vnf-lb
+    ports:
+      - "9090:80"
+    depends_on:
+      - firewall
+    networks:
+      - net-chain
+    volumes:
+      # Montage de ta configuration HAProxy
+      - ./lb-config/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+
+  # 3. Web Server (Nginx)
+  webserver:
+    image: nginx
+    container_name: vnf-web
+    ports:
+      - "8081:80"
+    depends_on:
+      - loadbalancer
+    networks:
+      - net-chain
+
+# Définition du réseau partagé
+networks:
+  net-chain:
+    driver: bridge
