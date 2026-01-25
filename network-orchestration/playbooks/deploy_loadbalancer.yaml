@@ -2,15 +2,22 @@
   hosts: localhost
   gather_facts: no
   tasks:
+    # 1. Tâche de Debug : On affiche le chemin calculé pour être sûr !
+    - name: Debug - Afficher le chemin du fichier de conf
+      debug:
+        msg: "Le fichier HAProxy sera cherché ici : {{ lookup('env', 'PWD') }}/lb-config/haproxy.cfg"
+
+    # 2. Tâche Docker
     - name: Lancer le conteneur Load Balancer
       community.docker.docker_container:
         name: vnf-lb
         image: haproxytech/haproxy-alpine
         state: started
+        restart_policy: always
         published_ports:
           - "9090:80"
         networks:
           - name: net-chain
         volumes:
-          # FIX: Chemin ABSOLU pour éviter toute erreur de montage
-          - "/home/ryzer/network-orchestration/lb-config/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"
+          # SOLUTION ULTIME : On utilise la variable d'environnement PWD (le dossier où vous êtes)
+          - "{{ lookup('env', 'PWD') }}/lb-config/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"

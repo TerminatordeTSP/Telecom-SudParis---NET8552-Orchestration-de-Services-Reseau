@@ -7,29 +7,27 @@
         name: net-chain
         state: present
 
-    - name: Lancer le conteneur Firewall (Config Routing Fix)
+    - name: Debug - Afficher le chemin de l'API Spec
+      debug:
+        msg: "Le fichier API Spec sera cherché ici : {{ lookup('env', 'PWD') }}/firewall-config/dummy_api.yaml"
+
+    - name: Lancer le conteneur Firewall
       community.docker.docker_container:
         name: vnf-firewall
         image: wallarm/api-firewall
         state: started
         restart_policy: always
         platform: linux/amd64
-        # On garde le mappage qui fonctionne (8080 externe -> 8282 interne)
         published_ports:
           - "8080:8282"
         networks:
           - name: net-chain
         volumes:
-          - "/home/ryzer/network-orchestration/firewall-config/dummy_api.yaml:/etc/wallarm/dummy_api.yaml:ro"
+          # SOLUTION ULTIME ICI AUSSI
+          - "{{ lookup('env', 'PWD') }}/firewall-config/dummy_api.yaml:/etc/wallarm/dummy_api.yaml:ro"
         env:
-          # 1. ÉCOUTE : On force l'écoute sur toutes les interfaces
           APIFW_SERVER_HOST: "0.0.0.0"
-          
-          # 2. DESTINATION : C'est la variable MAGIQUE qui manquait !
-          # Elle dit explicitement : "Envoie le trafic au Load Balancer"
           APIFW_SERVER_URL: "http://vnf-lb:80"
-          
-          # Config standard
           APIFW_LOG_LEVEL: "DEBUG"
           APIFW_REQUEST_VALIDATION: "DISABLE"
           APIFW_RESPONSE_VALIDATION: "DISABLE"
