@@ -1,45 +1,58 @@
 #!/bin/bash
 
-# Nom de l'environnement virtuel
+# Arrêter le script dès qu'une erreur survient
+set -e
+
 VENV_NAME="venv_opera"
 
-echo "🚀 Démarrage de l'installation (Mode Hacker Python 3.12)..."
+echo "🚀 Démarrage de l'installation..."
 
-# 1. Vérification de Python
-if ! command -v python3 &> /dev/null; then
-    echo "❌ Python3 n'est pas installé."
+# 1. Vérification des pré-requis SYSTÈME
+# On vérifie si python3-venv est installé (nécessaire pour créer l'env)
+dpkg -s python3-venv &> /dev/null || {
+    echo "❌ ERREUR : Le paquet système 'python3-venv' est manquant."
+    echo "👉 Lancez : sudo apt install python3-venv"
     exit 1
-fi
+}
+
+# On vérifie si Docker est installé
+if ! command -v docker &> /dev/null; then
+    echo "❌ ERREUR : Docker n'est pas installé."
+    echo "👉 Lancez : sudo apt install docker.io"
+    exit 1
+}
 
 # 2. Création de l'environnement virtuel
-if [ ! -d "$VENV_NAME" ]; then
-    echo "📦 Création de l'environnement virtuel '$VENV_NAME'..."
-    python3 -m venv $VENV_NAME
-else
-    echo "✅ L'environnement virtuel existe déjà."
+# On force la recréation pour être sûr qu'il est propre
+if [ -d "$VENV_NAME" ]; then
+    echo "🧹 Nettoyage de l'ancien environnement..."
+    rm -rf "$VENV_NAME"
 fi
 
-# 3. Activation
-source $VENV_NAME/bin/activate
-pip install --upgrade pip
+echo "📦 Création de l'environnement virtuel '$VENV_NAME'..."
+python3 -m venv $VENV_NAME
 
-# 4. Installation des dépendances
-echo "⬇️  Installation des librairies saines..."
+# DÉFINITION DES CHEMINS DIRECTS (Plus fiable que 'source activate')
+PIP="$PWD/$VENV_NAME/bin/pip"
+PYTHON="$PWD/$VENV_NAME/bin/python3"
 
-# A. Bases
-pip install wheel setuptools
+# 3. Installation des dépendances
+echo "⬇️  Installation des librairies..."
 
-# B. Dépendances standards (Ansible, Docker, PyYAML récent)
-pip install -r requirements.txt
+# Mise à jour de pip interne
+$PIP install --upgrade pip wheel setuptools
 
-# C. LE HACK : Installation forcée des composants Opera
-# On ignore les dépendances pour contourner le conflit PyYAML
-echo "⚠️  Installation forcée de Opera & Parser (Bypass versions)..."
-pip install opera-tosca-parser --no-deps
-pip install opera==0.7.0 --no-deps
+# Installation des dépendances saines
+$PIP install -r requirements.txt
 
-# 5. LE PATCH DICTDEPTH
-SITE_PACKAGES=$(python3 -c "import site; print(site.getsitepackages()[0])")
+# HACK : Installation forcée de xOpera (Bypass conflits PyYAML)
+echo "⚠️  Installation forcée de Opera & Parser..."
+$PIP install opera-tosca-parser --no-deps
+$PIP install opera==0.7.0 --no-deps
+
+# 4. LE PATCH DICTDEPTH
+# On utilise le python de l'env pour trouver le chemin
+SITE_PACKAGES=$($PYTHON -c "import site; print(site.getsitepackages()[0])")
 if [ ! -f "$SITE_PACKAGES/dictdepth.py" ]; then
     echo "🔧 Application du patch 'dictdepth'..."
     cat << 'EOF' > "$SITE_PACKAGES/dictdepth.py"
@@ -51,7 +64,7 @@ EOF
     echo "✅ Patch appliqué."
 fi
 
-# 6. Installation de la collection Ansible Docker
+# 5. Collection Ansible Docker
 echo "🐳 Installation de la collection Ansible Docker..."
 TARGET_DIR="$HOME/.ansible/collections/ansible_collections/community"
 mkdir -p "$TARGET_DIR"
@@ -62,7 +75,8 @@ if [ ! -d "$TARGET_DIR/docker" ]; then
         echo "✅ Collection installée via Git."
     else
         echo "⚠️  Git absent. Tentative via Galaxy..."
-        ansible-galaxy collection install community.docker
+        # On utilise l'ansible-galaxy de l'environnement virtuel !
+        $PWD/$VENV_NAME/bin/ansible-galaxy collection install community.docker
     fi
 else
     echo "✅ La collection Docker est déjà installée."
@@ -70,4 +84,4 @@ fi
 
 echo " "
 echo "🎉 Installation terminée !"
-echo "👉 Pour lancer le projet : ./start.sh"
+echo "👉 Pour lancer : ./start.sh"
