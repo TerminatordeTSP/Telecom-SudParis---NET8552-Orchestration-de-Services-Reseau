@@ -8,19 +8,19 @@ VENV_NAME="venv_opera"
 echo "🚀 Démarrage de l'installation..."
 
 # 1. Vérification des pré-requis SYSTÈME
-# On vérifie si python3-venv est installé (nécessaire pour créer l'env)
-dpkg -s python3-venv &> /dev/null || {
+# RMPLACEMENT DU BLOC PROBLÉMATIQUE PAR UN IF CLASSIQUE
+if ! dpkg -s python3-venv &> /dev/null; then
     echo "❌ ERREUR : Le paquet système 'python3-venv' est manquant."
     echo "👉 Lancez : sudo apt install python3-venv"
     exit 1
-}
+fi
 
 # On vérifie si Docker est installé
 if ! command -v docker &> /dev/null; then
     echo "❌ ERREUR : Docker n'est pas installé."
     echo "👉 Lancez : sudo apt install docker.io"
     exit 1
-}
+fi
 
 # 2. Création de l'environnement virtuel
 # On force la recréation pour être sûr qu'il est propre
@@ -32,7 +32,7 @@ fi
 echo "📦 Création de l'environnement virtuel '$VENV_NAME'..."
 python3 -m venv $VENV_NAME
 
-# DÉFINITION DES CHEMINS DIRECTS (Plus fiable que 'source activate')
+# DÉFINITION DES CHEMINS DIRECTS
 PIP="$PWD/$VENV_NAME/bin/pip"
 PYTHON="$PWD/$VENV_NAME/bin/python3"
 
@@ -51,7 +51,6 @@ $PIP install opera-tosca-parser --no-deps
 $PIP install opera==0.7.0 --no-deps
 
 # 4. LE PATCH DICTDEPTH
-# On utilise le python de l'env pour trouver le chemin
 SITE_PACKAGES=$($PYTHON -c "import site; print(site.getsitepackages()[0])")
 if [ ! -f "$SITE_PACKAGES/dictdepth.py" ]; then
     echo "🔧 Application du patch 'dictdepth'..."
@@ -75,7 +74,6 @@ if [ ! -d "$TARGET_DIR/docker" ]; then
         echo "✅ Collection installée via Git."
     else
         echo "⚠️  Git absent. Tentative via Galaxy..."
-        # On utilise l'ansible-galaxy de l'environnement virtuel !
         $PWD/$VENV_NAME/bin/ansible-galaxy collection install community.docker
     fi
 else
