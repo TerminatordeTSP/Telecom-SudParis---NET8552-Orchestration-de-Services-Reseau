@@ -9,17 +9,7 @@ Il déploie une infrastructure Docker composée de trois fonctions réseau virtu
 2.  **Load Balancer** (HAProxy)
 3.  **Web Server** (Nginx)
 
-## 🏗 Architecture
 
-Le trafic suit le chemin suivant :
-
-```mermaid
-graph LR
-    User[Utilisateur] -- port 8080 --> FW[Firewall]
-    FW -- port 80 --> LB[Load Balancer]
-    LB -- port 80 --> Web[Web Server]
-
-```
 
 ## 📋 Pré-requis Système
 
@@ -124,7 +114,7 @@ Vous devriez recevoir une réponse **HTTP 200 OK** contenant le code HTML de Ngi
 
 ---
 
-*Projet réalisé dans le cadre du cours Orchestration de Services Réseau - Télécom SudParis.*
+*Projet réalisé par Ryan Zerhouni dans le cadre du cours Orchestration de Services Réseau - Télécom SudParis.*
 
 ```
 
