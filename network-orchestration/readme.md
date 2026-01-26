@@ -1,4 +1,4 @@
-```markdown
+
 # Orchestration de Services Réseau (xOpera / Docker)
 
 Ce projet met en œuvre une chaîne de services réseau (SFC - Service Function Chaining) orchestrée par **xOpera** (basé sur le standard TOSCA) et **Ansible**.
